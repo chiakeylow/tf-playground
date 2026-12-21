@@ -8,7 +8,16 @@ terraform {
 }
 
 provider "aws" {
-  region = "ap-southeast-1"
+  region = var.region
+}
+
+locals {
+  name_prefix = "tf-practice-${var.environment}"
+  common_tags = {
+    Project     = "tf-playground"
+    Environment = var.environment
+    ManagedBy   = "terraform"
+  }
 }
 
 data "aws_ssm_parameter" "al2023" {
@@ -16,10 +25,11 @@ data "aws_ssm_parameter" "al2023" {
 }
 
 resource "aws_instance" "practice" {
+  count         = var.instance_count
   ami           = data.aws_ssm_parameter.al2023.value
-  instance_type = "t3.micro"
+  instance_type = var.instance_type
 
-  tags = {
-    Name = "tf-practice-ec2"
-  }
+  tags = merge(local.common_tags, {
+    Name = "${local.name_prefix}-${count.index + 1}"
+  })
 }
